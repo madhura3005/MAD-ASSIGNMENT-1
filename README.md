@@ -1,1 +1,1 @@
-# StepSnap---Android-App
+# StepSnap - Android App
