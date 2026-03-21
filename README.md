@@ -46,7 +46,7 @@ We are constantly working to make StepSnap better. Upcoming features include:
 ## ⚙️ Installation & Setup
 1. Clone the repository:
    ```bash
-   git clonehttps://github.com/Madhu-Wala/StepSnap-Android-App.git
+   git clone https://github.com/Madhu-Wala/StepSnap-Android-App.git
    ```
 2. Open the project in Android Studio (Ladybug or later).
 3. Sync Project with Gradle Files.
