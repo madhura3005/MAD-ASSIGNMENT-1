@@ -33,22 +33,9 @@ class StepService : Service(), SensorEventListener {
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type == Sensor.TYPE_STEP_COUNTER) {
             val totalSteps = event.values[0].toInt()
-            val prefs = getSharedPreferences("StepSnapPrefs", MODE_PRIVATE)
-
-            // Calculate current steps based on a baseline
-            var initial = prefs.getInt("initial_steps", -1)
-            if (initial == -1) {
-                initial = totalSteps
-                prefs.edit().putInt("initial_steps", initial).apply()
-            }
-
-            val current = totalSteps - initial
-            prefs.edit().putInt("saved_steps", current).apply()
-
-            // Broadcast the update to MainActivity
             val updateIntent = Intent("STEP_UPDATE")
-            updateIntent.setPackage(packageName) // Security: Send only to this app
-            updateIntent.putExtra("steps", current)
+            updateIntent.setPackage(packageName)
+            updateIntent.putExtra("raw_steps_total", totalSteps) // Name match hona chahiye MainActivity se
             sendBroadcast(updateIntent)
         }
     }

@@ -31,38 +31,6 @@ class SnapAdapter(private val snaps: MutableList<SnapItem>, private val onDelete
             .inflate(R.layout.item_snap, parent, false)
         return ViewHolder(view)
     }
-//override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-//    val item = snaps[position]
-//
-//    holder.tvLocation.text = "📍 ${item.locationName}"
-//    holder.tvSteps.text = "👟 ${item.stepCount} Steps"
-//    holder.tvTime.text = item.timestamp
-//
-//    val uri = Uri.parse(item.uri)
-//
-//    if (item.isVideo) {
-//        try {
-//            // Android 10+ ke liye in-built thumbnail loader
-//            val thumbnail = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-//                context.contentResolver.loadThumbnail(uri, Size(300, 300), null)
-//            } else {
-//                // Purane version ke liye
-//                ThumbnailUtils.createVideoThumbnail(item.uri, MediaStore.Video.Thumbnails.MINI_KIND)
-//            }
-//            holder.ivSnapPreview.setImageBitmap(thumbnail)
-//        } catch (e: Exception) {
-//            // Agar thumbnail load na ho to koi icon dikha do
-//            holder.ivSnapPreview.setImageResource(android.R.drawable.ic_media_play)
-//        }
-//    } else {
-//        // Agar normal image hai to purana tarika
-//        holder.ivSnapPreview.setImageURI(uri)
-//    }
-//    holder.btnDelete.setOnClickListener {
-//        onDeleteClick(position)
-//    }
-//}
-
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = snaps[position]
         val context = holder.itemView.context // Context yahan se milega

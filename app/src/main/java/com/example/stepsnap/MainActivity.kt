@@ -46,14 +46,16 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     private var sensorManager: SensorManager? = null
     private var accelSensor: Sensor? = null
-    private var currentSteps = 0
+
     private var isDialogShowing = false
     private var lastShakeTime: Long = 0
 
     // Receiver to get steps from StepService
+    private var currentDailySteps=0;
     private val stepReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            currentSteps = intent?.getIntExtra("steps", 0) ?: currentSteps
+            val rawTotal=intent?.getIntExtra("raw_steps_total",0)?:0
+            currentDailySteps = calculateDailySteps(rawTotal);
             updateUI()
         }
     }
@@ -186,7 +188,7 @@ override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) 
 
             val newSnap = SnapItem(
                 uri = currentUri.toString(), // Future mein delete karne ke kaam aayega
-                stepCount = currentSteps,
+                stepCount = currentDailySteps,
                 locationName = "$city • $fullDateTime",
                 isVideo = (requestCode == Constants.REQUEST_CODE_VIDEO),
                 timestamp = fullDateTime,
@@ -202,23 +204,6 @@ override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) 
         }
     }
 }
-
-    private fun saveImageToGallery(bitmap: Bitmap): String {
-        val filename = "Snap_${System.currentTimeMillis()}.jpg"
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, filename)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/StepSnap")
-        }
-        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-        uri?.let {
-            contentResolver.openOutputStream(it).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out!!)
-            }
-        }
-        return uri.toString()
-    }
-
     private fun saveListToPrefs() {
         val json = Gson().toJson(snapList)
         getSharedPreferences("StepSnapPrefs", MODE_PRIVATE).edit().putString("media_list", json).apply()
@@ -244,8 +229,8 @@ override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) 
 
     private fun updateUI() {
         runOnUiThread {
-            stepCountText.text = currentSteps.toString()
-            val progress = (currentSteps.toFloat() / Constants.STEP_GOAL * 100).toInt()
+            stepCountText.text = currentDailySteps.toString()
+            val progress = (currentDailySteps.toFloat() / Constants.STEP_GOAL * 100).toInt()
             progressCircle.setProgress(progress.coerceAtMost(100), true)
         }
     }
@@ -276,32 +261,6 @@ override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) 
             .show()
     }
 
-//private fun deleteMedia(position: Int) {
-//    val item = snapList[position]
-//    val uri = Uri.parse(item.uri)
-//
-//    AlertDialog.Builder(this)
-//        .setTitle("Delete Memory?")
-//        .setMessage("This photo/video will be permanently delete from Gallery.")
-//        .setPositiveButton("Delete") { _, _ ->
-//            try {
-//                // Ye line Gallery se file uda degi
-//                contentResolver.delete(uri, null, null)
-//
-//                // App ki list se hatao
-//                snapList.removeAt(position)
-//                saveListToPrefs()
-//                adapter.notifyItemRemoved(position)
-//                Toast.makeText(this, "Deleted from Gallery!", Toast.LENGTH_SHORT).show()
-//            } catch (e: Exception) {
-//                // Agar Android 10+ permission maange
-//                Toast.makeText(this, "Permission required to delete", Toast.LENGTH_SHORT).show()
-//            }
-//        }
-//        .setNegativeButton("Cancel", null)
-//        .show()
-//}
-//
 private fun deleteMedia(position: Int) {
     val item = snapList[position]
     val uri = Uri.parse(item.uri)
@@ -340,4 +299,22 @@ private fun deleteMedia(position: Int) {
         .show()
 }
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+    private fun calculateDailySteps(totalSensorSteps:Int):Int{
+        val prefs=getSharedPreferences("StepSnapPrefs",MODE_PRIVATE)
+        //check todays date
+        val todayDate= SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val lastResetDate=prefs.getString("last_reset_date","")
+        //reset steps if the date is changed
+        if(todayDate!=lastResetDate){
+            prefs.edit().apply{
+                putInt("initial_baseline_steps",totalSensorSteps)
+                putString("last_reset_date",todayDate)
+                apply()
+            }
+        }
+        //todays steps=total-basleline
+        val baseline=prefs.getInt("initial_baseline_steps",totalSensorSteps)
+        val dailySteps=totalSensorSteps-baseline
+        return if (dailySteps>=0) dailySteps else 0;
+    }
 }
