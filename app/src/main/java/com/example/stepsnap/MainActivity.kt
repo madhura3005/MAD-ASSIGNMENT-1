@@ -7,7 +7,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Bitmap
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -59,7 +58,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             updateUI()
         }
     }
-    private var mediaUri: Uri? = null // Ye variable yaad rakhega ki file kahan save hui
+    private var mediaUri: Uri? = null //this variable saves the media file uri
 
     private fun createMediaUri(isVideo: Boolean): Uri? {
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
@@ -68,7 +67,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val contentValues = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
             put(MediaStore.MediaColumns.MIME_TYPE, if (isVideo) "video/mp4" else "image/jpeg")
-            // Gallery mein "StepSnap" naam ka alag folder ban jayega
+            //"StepSnap" folder creation in Gallery
             put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/StepSnap")
         }
 
@@ -94,10 +93,10 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
-        // ... inside onCreate, after setting up RecyclerView
+
         val fabCamera: View = findViewById(R.id.fab_camera)
         fabCamera.setOnClickListener {
-            showMediaSelectionDialog() // Wahi purana dialog khulega
+            showMediaSelectionDialog()
         }
 
         // 1. Load saved photos from SharedPreferences
@@ -153,18 +152,16 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             .setTitle("StepSnap Moment")
             .setItems(options) { _, which ->
                 isDialogShowing = false
-//                val action = if (which == 0) MediaStore.ACTION_IMAGE_CAPTURE else MediaStore.ACTION_VIDEO_CAPTURE
-//                val code = if (which == 0) Constants.REQUEST_CODE_IMAGE else Constants.REQUEST_CODE_VIDEO
-//                startActivityForResult(Intent(action), code)
+
                 val isVideo = (which == 1)
 
-                // 1. Pehle Gallery mein jagah banao
+                // 1. create empty file in gallery
                 mediaUri = createMediaUri(isVideo)
 
                 val action = if (isVideo) MediaStore.ACTION_VIDEO_CAPTURE else MediaStore.ACTION_IMAGE_CAPTURE
                 val intent = Intent(action)
 
-                // 2. Camera ko asli file path pass karo (Yahi HD quality ki key hai!)
+                // 2. give path of media file to camer to write HD photos in that file so owner remains stepsnap
                 intent.putExtra(MediaStore.EXTRA_OUTPUT, mediaUri)
 
                 startActivityForResult(intent, if (isVideo) Constants.REQUEST_CODE_VIDEO else Constants.REQUEST_CODE_IMAGE)
@@ -178,7 +175,7 @@ override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) 
     super.onActivityResult(requestCode, resultCode, data)
     if (requestCode == 200 && resultCode == RESULT_OK) { loadListFromPrefs(); return }
     if (resultCode == RESULT_OK) {
-        // Hamari asli HD file yahan save ho chuki hai
+        // original hd file saved here
         val currentUri = mediaUri ?: return
 
         LocationHelper(this).getSnapLocation { city ->
@@ -187,7 +184,7 @@ override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) 
             )
 
             val newSnap = SnapItem(
-                uri = currentUri.toString(), // Future mein delete karne ke kaam aayega
+                uri = currentUri.toString(), // can be used to delete in future
                 stepCount = currentDailySteps,
                 locationName = "$city • $fullDateTime",
                 isVideo = (requestCode == Constants.REQUEST_CODE_VIDEO),
@@ -270,10 +267,10 @@ private fun deleteMedia(position: Int) {
         .setMessage("This photo/video will be permanently deleted from Gallery.")
         .setPositiveButton("Delete") { _, _ ->
             try {
-                // Pehle delete karne ki koshish
+                // attempt to delete
                 val deleted = contentResolver.delete(uri, null, null)
 
-                // Agar bina error ke delete ho gaya
+                // if deleted without error
                 if (deleted > 0) {
                     snapList.removeAt(position)
                     saveListToPrefs()
@@ -281,11 +278,11 @@ private fun deleteMedia(position: Int) {
                     Toast.makeText(this, "Deleted from Gallery!", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: SecurityException) {
-                // Agar system ne permission maangi (Android 10+)
+                // if android asks permission (Android 10+)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val intentSender = (e as? RecoverableSecurityException)?.userAction?.actionIntent?.intentSender
                     intentSender?.let {
-                        // Isse system ka "Allow StepSnap to delete?" popup aayega
+                        // system popup "Allow StepSnap to delete?"
                         startIntentSenderForResult(it, 200, null, 0, 0, 0)
                     }
                 } else {
@@ -301,7 +298,7 @@ private fun deleteMedia(position: Int) {
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
     private fun calculateDailySteps(totalSensorSteps:Int):Int{
         val prefs=getSharedPreferences("StepSnapPrefs",MODE_PRIVATE)
-        //check todays date
+        //check today's date
         val todayDate= SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         val lastResetDate=prefs.getString("last_reset_date","")
         //reset steps if the date is changed
@@ -312,7 +309,7 @@ private fun deleteMedia(position: Int) {
                 apply()
             }
         }
-        //todays steps=total-basleline
+        //today's steps=total-basleline
         val baseline=prefs.getInt("initial_baseline_steps",totalSensorSteps)
         val dailySteps=totalSensorSteps-baseline
         return if (dailySteps>=0) dailySteps else 0;
